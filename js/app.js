@@ -10,7 +10,7 @@ const MIGRAZIONE_MAIUSCOLE_KEY = 'tn_migrazione_maiuscole_nomi_v1';
 // Va aggiornato qui a ogni nuova versione pubblicata su GitHub: compare sia in Impostazioni
 // (visibile a chiunque apra l'app) sia in Diagnostica, per verificare al volo se un tablet
 // ha davvero scaricato l'ultima versione dopo un aggiornamento.
-const APP_VERSION = 'V-3.11';
+const APP_VERSION = 'V-3.14';
 
 const App = {
   async init() {

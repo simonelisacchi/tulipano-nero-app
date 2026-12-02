@@ -54,6 +54,12 @@ const Agenda = {
     document.getElementById('form-appuntamento').addEventListener('submit', Agenda.onSubmit);
     document.getElementById('btn-annulla-appuntamento').addEventListener('click', () => chiudiModal('modal-appuntamento'));
     autoCapitalizzaSuUscita(document.querySelector('#form-appuntamento [name="clienteNome"]'));
+    // Quando si sceglie una cliente dai suggerimenti (o si finisce di scriverne il nome), se nella
+    // sua scheda c'è già un telefono lo riportiamo nel campo Telefono — solo se il campo è vuoto,
+    // così non si cancella mai un numero scritto a mano.
+    const campoNomeCliente = document.querySelector('#form-appuntamento [name="clienteNome"]');
+    campoNomeCliente.addEventListener('input', () => Agenda._compilaTelefonoDaScheda());
+    campoNomeCliente.addEventListener('change', () => Agenda._compilaTelefonoDaScheda());
 
     document.getElementById('agenda-data').value = Agenda.dataSelezionata;
     document.getElementById('agenda-data').addEventListener('change', (e) => {
@@ -324,6 +330,7 @@ const Agenda = {
         form.elements['ora'].value = a.ora || ORE_AGENDA[0];
         form.elements['clienteNome'].value = a.clienteNome || '';
         form.elements['clienteId'].value = a.clienteId || '';
+        form.elements['telefono'].value = a.telefono || '';
         form.elements['durata'].value = a.durata || 30;
         form.elements['stato'].value = a.stato || 'confermato';
         form.elements['colonna'].value = (a.colonna ?? '') === '' ? '' : a.colonna;
@@ -337,6 +344,20 @@ const Agenda = {
       form.elements['colonna'].value = presetti.colonna !== undefined ? presetti.colonna : '';
       Agenda._impostaServiziSelezionati([]);
     }
+  },
+
+  // Cerca nella scheda clienti il nome scritto nel campo Cliente (stesso confronto usato al
+  // salvataggio) e, se trova un telefono, lo mette nel campo Telefono quando questo è vuoto.
+  _compilaTelefonoDaScheda() {
+    const form = document.getElementById('form-appuntamento');
+    const campoTel = form.elements['telefono'];
+    if (campoTel.value.trim() !== '') return;
+    const nome = form.elements['clienteNome'].value.trim().toLowerCase();
+    if (!nome) return;
+    const cliente = (Agenda._clientiIndex || []).find(
+      (c) => `${c.cognome} ${c.nome}`.toLowerCase() === nome
+    );
+    if (cliente && cliente.telefono) campoTel.value = cliente.telefono;
   },
 
   async onSubmit(e) {
@@ -381,6 +402,7 @@ const Agenda = {
       colonna,
       clienteNome: nomeInserito,
       clienteId: match ? match.id : (form.elements['clienteId'].value || null),
+      telefono: form.elements['telefono'].value.trim(),
       servizio: form.elements['servizio'].value,
       stato: form.elements['stato'].value
     };
@@ -469,7 +491,7 @@ const Agenda = {
     // sempre tutto lo storico, anche se la vista giorno non è mai stata aperta su quelle date.
     const tutti = await DB.getAll('agenda');
     const risultati = tutti
-      .filter((a) => corrispondeRicerca(a.clienteNome || '', query))
+      .filter((a) => corrispondeRicerca(`${a.clienteNome || ''} ${a.telefono || ''}`, query))
       .sort((a, b) => `${b.data}${b.ora}`.localeCompare(`${a.data}${a.ora}`)); // più recenti prima
 
     if (risultati.length === 0) {
