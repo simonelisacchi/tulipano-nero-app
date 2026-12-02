@@ -60,6 +60,10 @@ const Agenda = {
     const campoNomeCliente = document.querySelector('#form-appuntamento [name="clienteNome"]');
     campoNomeCliente.addEventListener('input', () => Agenda._compilaTelefonoDaScheda());
     campoNomeCliente.addEventListener('change', () => Agenda._compilaTelefonoDaScheda());
+    // Pulsante "Promemoria": visibile solo quando nel campo Telefono c'è un numero.
+    const campoTelefono = document.querySelector('#form-appuntamento [name="telefono"]');
+    campoTelefono.addEventListener('input', () => Agenda._aggiornaPulsantePromemoria());
+    document.getElementById('btn-promemoria-whatsapp').addEventListener('click', () => Agenda._inviaPromemoriaWhatsApp());
 
     document.getElementById('agenda-data').value = Agenda.dataSelezionata;
     document.getElementById('agenda-data').addEventListener('change', (e) => {
@@ -344,6 +348,7 @@ const Agenda = {
       form.elements['colonna'].value = presetti.colonna !== undefined ? presetti.colonna : '';
       Agenda._impostaServiziSelezionati([]);
     }
+    Agenda._aggiornaPulsantePromemoria();
   },
 
   // Cerca nella scheda clienti il nome scritto nel campo Cliente (stesso confronto usato al
@@ -358,6 +363,54 @@ const Agenda = {
       (c) => `${c.cognome} ${c.nome}`.toLowerCase() === nome
     );
     if (cliente && cliente.telefono) campoTel.value = cliente.telefono;
+    Agenda._aggiornaPulsantePromemoria();
+  },
+
+  _aggiornaPulsantePromemoria() {
+    const form = document.getElementById('form-appuntamento');
+    const btn = document.getElementById('btn-promemoria-whatsapp');
+    btn.hidden = !numeroPerWhatsApp(form.elements['telefono'].value);
+  },
+
+  // Apre WhatsApp (sul tablet: WhatsApp Business, se è l'unico installato) sulla chat della
+  // cliente con il promemoria già scritto. Non invia nulla da solo: il messaggio parte solo
+  // quando lei preme "invia" dentro WhatsApp, così può sempre controllarlo o modificarlo.
+  _inviaPromemoriaWhatsApp() {
+    const form = document.getElementById('form-appuntamento');
+    const numero = numeroPerWhatsApp(form.elements['telefono'].value);
+    if (!numero) {
+      toast('Numero di telefono non valido', 'errore');
+      return;
+    }
+    const testo = Agenda._testoPromemoria(
+      form.elements['clienteNome'].value.trim(),
+      form.elements['data'].value,
+      form.elements['ora'].value
+    );
+    window.open(`https://wa.me/${numero}?text=${encodeURIComponent(testo)}`, '_blank');
+  },
+
+  _testoPromemoria(nomeCompleto, data, ora) {
+    // Saluto col solo nome di battesimo, preso dalla scheda cliente (dove nome e cognome sono
+    // separati). Se la cliente non ha una scheda il nome scritto non si può dividere con
+    // certezza (es. "Rossi Maria"), quindi meglio un saluto senza nome che uno sbagliato.
+    const cliente = (Agenda._clientiIndex || []).find(
+      (c) => `${c.cognome} ${c.nome}`.toLowerCase() === nomeCompleto.toLowerCase()
+    );
+    const saluto = cliente && cliente.nome ? `Buongiorno ${cliente.nome}` : 'Buongiorno';
+
+    const oggi = formatDataLocale(new Date());
+    const domaniDate = new Date();
+    domaniDate.setDate(domaniDate.getDate() + 1);
+    const domani = formatDataLocale(domaniDate);
+    let quando;
+    if (data === oggi) quando = 'oggi';
+    else if (data === domani) quando = 'domani';
+    else {
+      const d = new Date(data + 'T00:00:00');
+      quando = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+    }
+    return `${saluto}, le ricordo l'appuntamento da Tulipano Nero ${quando} alle ${ora}. A presto!`;
   },
 
   async onSubmit(e) {

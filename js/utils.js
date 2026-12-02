@@ -12,6 +12,30 @@ function formatDataLocale(d) {
   return `${anno}-${mese}-${giorno}`;
 }
 
+// Trasforma un numero scritto "a mano" nel formato che vuole WhatsApp: solo cifre, con il
+// prefisso internazionale e senza "+" né "00". Esempi:
+//   "333 123 4567"      → "393331234567"   (cellulare italiano: aggiunge 39)
+//   "035 123456"        → "39035123456"    (fisso italiano: lo 0 resta)
+//   "+39 333 1234567"   → "393331234567"
+//   "0041 79 1234567"   → "41791234567"    (numero estero già col prefisso)
+// Restituisce '' se il numero è troppo corto per essere valido.
+function numeroPerWhatsApp(testo) {
+  let s = String(testo || '').trim();
+  const conPiu = s.startsWith('+');
+  s = s.replace(/\D/g, '');
+  if (!s) return '';
+  if (conPiu) {
+    // già internazionale: va bene così
+  } else if (s.startsWith('00')) {
+    s = s.slice(2);
+  } else if (s.startsWith('39') && s.length >= 11) {
+    // già col prefisso italiano scritto senza "+"
+  } else if (s.startsWith('3') || s.startsWith('0')) {
+    s = '39' + s; // cellulare (3…) o fisso (0…) italiano
+  }
+  return s.length >= 8 ? s : '';
+}
+
 function fmtDataOggi() {
   return formatDataLocale(new Date());
 }
