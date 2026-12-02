@@ -459,6 +459,20 @@ button { cursor: pointer; }
 }
 .campo-doppio { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .campo-doppio--durata-stato { grid-template-columns: 6em 1fr; }
+
+/* Campo telefono + pulsante "Promemoria" (WhatsApp): il pulsante compare SOLO se c'è un numero,
+   così la finestra resta identica a prima per chi non lo usa. */
+.campo-telefono { display: flex; gap: 8px; align-items: stretch; }
+.campo-telefono input { flex: 1; min-width: 0; }
+.btn-promemoria {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  border: 1.5px solid var(--verde-nero); border-radius: 999px; background: transparent;
+  color: var(--verde-nero); padding: 0 14px; font-weight: 600; font-size: 0.875rem;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+.btn-promemoria[hidden] { display: none; }
+.btn-promemoria svg { width: 18px; height: 18px; }
+.btn-promemoria:active { transform: scale(0.97); background: var(--crema-scuro); }
 .testo-aiuto { font-size: 0.8rem; color: var(--testo-muto); line-height: 1.5; margin: 0; }
 
 /* Modulo appuntamento: colonna unica su telefono, due colonne affiancate su schermi larghi
