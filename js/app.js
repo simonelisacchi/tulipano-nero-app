@@ -10,7 +10,7 @@ const MIGRAZIONE_MAIUSCOLE_KEY = 'tn_migrazione_maiuscole_nomi_v1';
 // Va aggiornato qui a ogni nuova versione pubblicata su GitHub: compare sia in Impostazioni
 // (visibile a chiunque apra l'app) sia in Diagnostica, per verificare al volo se un tablet
 // ha davvero scaricato l'ultima versione dopo un aggiornamento.
-const APP_VERSION = 'V-3.15';
+const APP_VERSION = 'V-3.16';
 
 const App = {
   async init() {
@@ -102,16 +102,58 @@ const App = {
       navigator.serviceWorker.register('./sw.js').catch((err) => {
         console.warn('Service worker non registrato (va bene in locale su file://):', err);
       });
-      // Quando una versione più nuova dell'app prende il controllo, ricarica una sola volta
-      // in automatico: così gli aggiornamenti arrivano da soli, senza dover disinstallare
-      // e reinstallare nulla sul tablet.
-      let giaRicaricato = false;
+      // AGGIORNAMENTI. Quando su GitHub c'è una versione nuova, il service worker la scarica
+      // da solo in sottofondo. Prima l'app si ricaricava subito da sola, anche a metà di un
+      // appuntamento in scrittura; ora invece compare un avviso con il pulsante "Aggiorna",
+      // e si ricarica solo quando lo decide chi la sta usando.
+      // Al primissimo avvio (nessuna versione precedente installata) non c'è nulla da avvisare.
+      const cEraGiaUnaVersione = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (giaRicaricato) return;
-        giaRicaricato = true;
-        location.reload();
+        if (cEraGiaUnaVersione) App.mostraAvvisoAggiornamento();
+      });
+      // L'app sul tablet resta aperta anche tutto il giorno: il browser da solo controlla gli
+      // aggiornamenti solo all'apertura, quindi lo chiediamo noi ogni 30 minuti e ogni volta
+      // che l'app torna in primo piano.
+      const controlla = () => {
+        navigator.serviceWorker.getRegistration()
+          .then((reg) => reg && reg.update())
+          .catch(() => {}); // offline: si riprova al giro dopo
+      };
+      setInterval(controlla, 30 * 60 * 1000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') controlla();
+      });
+      document.getElementById('btn-aggiornamento-ora').addEventListener('click', () => App.applicaAggiornamento());
+      document.getElementById('btn-aggiornamento-dopo').addEventListener('click', () => {
+        // "Più tardi": l'avviso sparisce; la versione nuova si aprirà comunque da sola
+        // la prossima volta che l'app viene chiusa e riaperta.
+        document.getElementById('avviso-aggiornamento').hidden = true;
       });
     }
+  },
+
+  async mostraAvvisoAggiornamento() {
+    const avviso = document.getElementById('avviso-aggiornamento');
+    const etichetta = document.getElementById('avviso-aggiornamento-versione');
+    etichetta.textContent = '';
+    avviso.hidden = false;
+    // Leggiamo il numero della versione nuova direttamente dal file appena scaricato,
+    // così l'avviso dice "Da V-3.16 a V-3.17" invece di un generico "nuova versione".
+    try {
+      const testo = await (await fetch('./js/app.js', { cache: 'no-store' })).text();
+      const m = testo.match(/APP_VERSION\s*=\s*'([^']+)'/);
+      if (m && m[1] !== APP_VERSION) etichetta.textContent = `Da ${APP_VERSION} a ${m[1]}`;
+    } catch (_) { /* senza numero va bene lo stesso */ }
+  },
+
+  applicaAggiornamento() {
+    // Se c'è una finestra aperta (es. un appuntamento in scrittura) non ricarichiamo:
+    // si perderebbe quello che è stato scritto e non ancora salvato.
+    if (document.querySelector('.modal--aperto')) {
+      toast('Prima salva o chiudi la finestra aperta, poi premi Aggiorna', 'errore');
+      return;
+    }
+    location.reload();
   },
 
   gestisciNavigazione() {
