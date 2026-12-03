@@ -605,6 +605,21 @@ button { cursor: pointer; }
   .listino-stampa__nome { font-size: 19px; font-weight: 600; color: #111; }
   .listino-stampa__prezzo { font-family: var(--font-display); font-size: 19px; font-weight: 700; color: var(--verde-nero); }
 }
+/* ---------- Avviso "è disponibile un aggiornamento" ----------
+   In basso, sopra la barra delle schede: si vede bene ma non copre intestazione né agenda. */
+.avviso-aggiornamento {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 150;
+  width: min(94vw, 520px); background: var(--bianco); color: var(--verde-nero);
+  border: 1.5px solid var(--verde-nero); border-radius: 18px; box-shadow: var(--ombra);
+  padding: 12px 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  animation: fadeIn 0.25s ease;
+}
+.avviso-aggiornamento[hidden] { display: none; }
+.avviso-aggiornamento__testo { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 2px; font-size: 0.9375rem; }
+.avviso-aggiornamento__testo span { font-size: 0.8125rem; color: var(--testo-muto); }
+.avviso-aggiornamento__azioni { display: flex; gap: 8px; margin-left: auto; }
+
 /* ---------- Toast ---------- */
 .toast {
   position: fixed; top: 14px; left: 50%; transform: translate(-50%, -140%);
